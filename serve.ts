@@ -1,0 +1,20 @@
+// Tiny static server for local play-testing: node serve.ts, then open the URL it prints.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(fileURLToPath(new URL('.', import.meta.url)), 'game');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const port = Number(process.env.PORT ?? 8080);
+
+createServer((req, res) => {
+  const path = (req.url ?? '/').split('?')[0];
+  const file = join(root, path === '/' ? 'index.html' : path);
+  if (!file.startsWith(root) || !existsSync(file)) {
+    res.writeHead(404).end('not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+  res.end(readFileSync(file));
+}).listen(port, () => console.log(`Harbour Kestrel at http://localhost:${port}`));
